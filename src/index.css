@@ -50,14 +50,91 @@ h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
 .lektionen li { padding: 0.3rem 0; }
 .hinweis { margin-top: 1.5rem; padding: 0.9rem 1rem; background: #fef3c7; border-radius: 12px; }
 
-.klaviatur { display: flex; height: 9rem; border-radius: 10px; overflow: hidden; border: 2px solid var(--text); }
-.taste-weiss {
-  position: relative; flex: 1; background: var(--flaeche); border-right: 1px solid var(--rand);
-  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0.4rem;
-  font-weight: 600; color: var(--leise);
-}
-.taste-weiss:last-child { border-right: none; }
-.taste-schwarz {
-  position: absolute; top: 0; right: -30%; width: 60%; height: 60%; z-index: 1;
-  background: var(--text); border-radius: 0 0 5px 5px;
-}
+/* ---------- Klaviatur (neu) ---------- */
+.klaviatur { position: relative; display: flex; height: 140px; border-radius: 10px; overflow: hidden; border: 2px solid var(--text); background: var(--text); margin: 1rem 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.taste { border: none; padding: 0; margin: 0; font: inherit; cursor: default; -webkit-tap-highlight-color: transparent; }
+.taste:disabled { opacity: 1; color: inherit; }
+.spielbar .taste { cursor: pointer; }
+.taste.weiss { position: relative; height: 100%; background: var(--flaeche); border-right: 1px solid var(--rand); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0.4rem; font-weight: 700; color: var(--leise); font-size: 0.9rem; }
+.taste.weiss:last-child { border-right: none; }
+.taste.schwarz { position: absolute; top: 0; height: 60%; background: var(--text); border-radius: 0 0 5px 5px; z-index: 1; }
+.spielbar .taste.weiss:active { background: #e5e7eb; }
+.spielbar .taste.schwarz:active { background: #4b5563; }
+.taste.m-info { background: #fde68a; color: var(--text); }
+.taste.schwarz.m-info { background: #b45309; }
+.taste.m-richtig { background: #86efac !important; color: #14532d; }
+.taste.schwarz.m-richtig { background: #15803d !important; }
+.taste.m-falsch { background: #fca5a5 !important; color: #7f1d1d; }
+.taste.schwarz.m-falsch { background: #dc2626 !important; }
+.taste.m-hinweis { background: #fdba74 !important; color: #7c2d12; animation: pulsieren 1s ease-in-out infinite alternate; }
+@keyframes pulsieren { from { filter: brightness(1); } to { filter: brightness(0.85); } }
+
+/* ---------- Notenzeile ---------- */
+.notenzeile { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 14px; padding: 0.25rem 0.5rem; margin: 1rem 0; min-height: 120px; }
+.notenzeile { overflow: hidden; }
+.notenzeile svg { display: block; max-width: 100%; }
+
+/* ---------- Knöpfe ---------- */
+.knoepfe { display: flex; gap: 0.75rem; margin-top: 1.25rem; }
+.knopf { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.75rem 1rem; border: none; border-radius: 12px; background: var(--text); color: var(--hintergrund); font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; text-align: center; }
+.knopf.zweitrangig { background: var(--flaeche); color: var(--text); border: 1px solid var(--rand); }
+.knopf:active { transform: scale(0.98); }
+.link { background: none; border: none; color: var(--akzent-dunkel); font: inherit; font-weight: 600; padding: 0.75rem 0; cursor: pointer; display: block; margin: 0.5rem auto 0; }
+
+/* ---------- Modul Noten lesen ---------- */
+.lektionsliste { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: 0.6rem; }
+.lektion { display: flex; align-items: center; gap: 0.9rem; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 14px; padding: 0.8rem 1rem; }
+.lektion.naechste { border: 2px solid var(--akzent); }
+.lektion .nr { width: 2.2rem; height: 2.2rem; border-radius: 50%; background: #f3f4f6; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+.lektion.fertig .nr { background: #dcfce7; color: #15803d; }
+.lektion .beste { font-size: 0.8rem; color: var(--leise); }
+
+/* ---------- Lektion ---------- */
+.lektion-nr { margin: 0.75rem 0 0; color: var(--akzent-dunkel); font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.punkte { display: flex; align-items: center; gap: 0.4rem; margin: 0.75rem 0 1rem; }
+.punkte span { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--rand); }
+.punkte span.gesehen { background: #fcd34d; }
+.punkte span.aktiv { background: var(--akzent); width: 1.5rem; border-radius: 999px; }
+.punkte .uebung-punkt { width: auto !important; height: auto !important; background: none !important; font-size: 0.75rem; color: var(--leise); margin-left: 0.25rem; }
+.erklaerung h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+.erklaerung p { margin: 0 0 0.75rem; }
+.tipp { background: #eff6ff; border-radius: 12px; padding: 0.8rem 1rem; margin: 1rem 0 0; }
+
+/* ---------- Übung ---------- */
+.uebung-start h2 { font-size: 1.2rem; }
+.wahl { display: flex; align-items: center; gap: 0.9rem; width: 100%; text-align: left; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 14px; padding: 1rem; margin-bottom: 0.75rem; font: inherit; color: inherit; cursor: pointer; }
+.wahl:disabled { opacity: 0.6; }
+.hinweis.fehler { background: #fee2e2; }
+.klein { font-size: 0.8rem; color: var(--leise); }
+.fortschritt-leiste { height: 6px; background: var(--rand); border-radius: 999px; overflow: hidden; margin-top: 1rem; }
+.fortschritt-leiste div { height: 100%; background: var(--akzent); transition: width 0.3s; }
+.aufgabe-text { font-weight: 700; margin: 1rem 0 0; }
+.gross-name { font-size: 4rem; font-weight: 800; text-align: center; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 14px; margin: 1rem 0; padding: 0.5rem; }
+.gross-name.richtig { color: #15803d; }
+.rueckmeldung { min-height: 4.5rem; border-radius: 12px; padding: 0.75rem 1rem; display: flex; flex-direction: column; gap: 0.2rem; background: #f9fafb; }
+.rueckmeldung.r-richtig, .rueckmeldung.r-oktave { background: #dcfce7; color: #14532d; }
+.rueckmeldung.r-falsch { background: #fee2e2; color: #7f1d1d; }
+.rueckmeldung .leise { color: var(--leise); margin: auto 0; }
+.hinweis-text { margin-top: 0.3rem; }
+.hoere { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; color: var(--leise); }
+.hoere .pegel { flex: 1; height: 6px; background: var(--rand); border-radius: 999px; overflow: hidden; }
+.hoere .pegel div { height: 100%; background: #22c55e; transition: width 0.08s; }
+.mikro-punkt { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #d1d5db; }
+.mikro-punkt.aktiv { background: #ef4444; }
+.status-verfuegbar { background: #dcfce7; color: #15803d; }
+
+/* ---------- Ergebnis ---------- */
+.ergebnis { text-align: center; padding-top: 1.5rem; }
+.ergebnis-zahl { font-size: 3.5rem; font-weight: 800; color: var(--akzent-dunkel); line-height: 1; }
+.ergebnis h2 { margin: 1rem 0 0.25rem; }
+.ergebnis .tipp { text-align: left; }
+
+/* Während der Übung: alles Wichtige ohne Scrollen sichtbar */
+.kompakt .lektion-nr { display: none; }
+.kompakt h1 { font-size: 1.1rem; margin: 0.4rem 0 0; }
+.kompakt .zurueck { padding: 0; }
+.kompakt .aufgabe-text { margin-top: 0.6rem; }
+.kompakt .notenzeile { margin: 0.5rem 0; min-height: 0; }
+.kompakt .rueckmeldung { min-height: 3.8rem; padding: 0.6rem 0.9rem; }
+.kompakt .klaviatur { margin: 0.6rem 0; }
+.kompakt .gross-name { font-size: 3rem; margin: 0.5rem 0; }

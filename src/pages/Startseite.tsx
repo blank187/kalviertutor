@@ -1,7 +1,8 @@
 import { module } from '../data/module'
 import { Klaviatur } from '../components/Klaviatur'
+import { stufe } from '../musik/noten'
 
-const statusText = { bald: 'Kommt als Nächstes', geplant: 'Geplant' } as const
+const statusText = { verfuegbar: 'Los geht’s', bald: 'Kommt als Nächstes', geplant: 'Geplant' } as const
 
 export function Startseite() {
   return (
@@ -9,7 +10,7 @@ export function Startseite() {
       <section className="willkommen">
         <h1>Lerne Klavier, Schritt für Schritt</h1>
         <p>Von der ersten Note bis zum ganzen Notenblatt. Du übst an deinem eigenen Klavier, die App hört zu und hilft dir.</p>
-        <Klaviatur />
+        <Klaviatur von={stufe('C4')} bis={stufe('H4')} beschriften="alle" hoehe={120} label="Klaviatur mit den Tönen C bis H" />
       </section>
 
       <h2 className="abschnitt">Lernmodule</h2>

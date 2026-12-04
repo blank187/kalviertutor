@@ -20,9 +20,20 @@ npm run dev
 
 Dann die angezeigte Adresse im Browser öffnen.
 
+## Tests
+
+```bash
+npm test          # alle Tests (Tonerkennungs-Tests mit Aufnahmen werden übersprungen, wenn keine da sind)
+npm run test:audio  # lädt echte Klavieraufnahmen (braucht ffmpeg) und testet die Tonerkennung damit
+```
+
 ## Aufbau
 
 - `src/data/module.ts` – Liste aller Lernmodule
+- `src/data/notenLektionen.ts` – Inhalte der Lektionen „Noten lesen“ (Texte, Bilder, Übungen)
+- `src/musik/tonerkennung.ts` – erkennt gespielte Töne über das Mikrofon
+- `src/musik/noten.ts` – Notennamen, Tonhöhen, Lage im Notensystem
+- `src/components/Uebung.tsx` – Ablauf einer Übung mit Rückmeldung und Ergebnis
 - `src/pages/` – die einzelnen Seiten
 - `src/components/` – wiederverwendbare Bausteine wie die Klaviatur
 - `src/index.css` – Farben und Gestaltung

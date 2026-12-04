@@ -1,5 +1,5 @@
 // Alle Lernmodule der App. Neue Module hier eintragen.
-export type ModulStatus = 'bald' | 'geplant'
+export type ModulStatus = 'verfuegbar' | 'bald' | 'geplant'
 
 export interface Modul {
   id: string
@@ -16,10 +16,10 @@ export const module: Modul[] = [
     id: 'noten',
     titel: 'Noten lesen',
     symbol: '𝄞',
-    kurz: 'Noten erkennen und am Klavier spielen',
+    kurz: '8 Lektionen von der ersten Taste bis zum Bassschlüssel',
     beschreibung:
       'Du siehst eine Note, spielst sie auf deinem Klavier, und das Handy hört zu, ob sie richtig war.',
-    status: 'bald',
+    status: 'verfuegbar',
     inhalte: [
       'Notensystem und Violinschlüssel',
       'Die Töne von C bis C',

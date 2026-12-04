@@ -1,12 +1,32 @@
 import { Startseite } from './pages/Startseite'
 import { ModulSeite } from './pages/ModulSeite'
+import { NotenModul } from './pages/NotenModul'
 import { module } from './data/module'
+import { lektionen } from './data/notenLektionen'
 import { useRoute } from './useRoute'
+import { lazy, Suspense } from 'react'
+
+// Die Notendarstellung ist groß (Notenschrift), deshalb erst laden, wenn sie gebraucht wird
+const LektionSeite = lazy(() => import('./pages/LektionSeite').then((m) => ({ default: m.LektionSeite })))
+
+function Seite({ route }: { route: string }) {
+  const [teil1, teil2] = route.split('/')
+  if (teil1 === 'noten') {
+    const lektion = lektionen.find((l) => String(l.nr) === teil2)
+    return lektion ? (
+      <Suspense fallback={<p className="laden">Lektion wird geladen …</p>}>
+        <LektionSeite key={lektion.nr} lektion={lektion} />
+      </Suspense>
+    ) : (
+      <NotenModul />
+    )
+  }
+  const modul = module.find((m) => m.id === teil1)
+  return modul ? <ModulSeite modul={modul} /> : <Startseite />
+}
 
 export default function App() {
   const route = useRoute()
-  const modul = module.find((m) => m.id === route)
-
   return (
     <div className="app">
       <header className="kopf">
@@ -15,7 +35,9 @@ export default function App() {
           <span>Klaviertutor</span>
         </a>
       </header>
-      <main className="inhalt">{modul ? <ModulSeite modul={modul} /> : <Startseite />}</main>
+      <main className="inhalt">
+        <Seite route={route} />
+      </main>
     </div>
   )
 }
