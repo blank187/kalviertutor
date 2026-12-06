@@ -3,13 +3,21 @@ import { aufgabenReihe, type Aufgabe, type Lektion } from '../data/notenLektione
 import { Notenzeile } from './Notenzeile'
 import { Klaviatur, type Markierung } from './Klaviatur'
 import { bewerte, ortTipp, type Bewertung } from '../musik/bewertung'
-import { Mikrofon, MIN_LAUTSTAERKE, type Ereignis } from '../musik/tonerkennung'
+import { Mikrofon, type Empfindlichkeit, type Ereignis } from '../musik/tonerkennung'
 import { buchstabe, midiName, stufe, stufeZuMidi } from '../musik/noten'
 import { tonSpielen } from '../musik/klang'
 import { useFortschritt } from '../fortschritt'
 
 type Eingabe = 'mikrofon' | 'tasten'
 const EINGABE_KEY = 'klaviertutor.eingabe'
+const EMPF_KEY = 'klaviertutor.empfindlichkeit'
+const EMPF_NAMEN: [Empfindlichkeit, string][] = [['normal', 'Normal'], ['hoch', 'Hoch'], ['sehr-hoch', 'Sehr hoch']]
+
+/** Lautstärke als Anteil 0..1 auf einer dB-Skala (-70 dB bis -15 dB), damit auch leise Töne sichtbar sind */
+function anzeigePegel(rms: number): number {
+  const db = 20 * Math.log10(Math.max(rms, 1e-6))
+  return Math.min(1, Math.max(0, (db + 70) / 55))
+}
 const BESTANDEN_AB = 0.8
 
 interface Props {
@@ -24,7 +32,10 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
   )
   const [mikroStatus, setMikroStatus] = useState<'aus' | 'startet' | 'an' | 'fehler'>('aus')
   const [mikroFehler, setMikroFehler] = useState('')
-  const [hoere, setHoere] = useState<{ name: string | null; pegel: number }>({ name: null, pegel: 0 })
+  const [hoere, setHoere] = useState<{ name: string | null; pegel: number; schwelle: number }>({ name: null, pegel: 0, schwelle: 0 })
+  const [empf, setEmpf] = useState<Empfindlichkeit>(
+    () => (localStorage.getItem(EMPF_KEY) as Empfindlichkeit | null) ?? 'hoch',
+  )
 
   const [runde, setRunde] = useState(0)
   const aufgaben = useMemo(() => aufgabenReihe(lektion.uebung), [lektion, runde]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -37,6 +48,11 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
   const { speichern } = useFortschritt()
 
   const mikro = useRef<Mikrofon | null>(null)
+  const empfAendern = (e: Empfindlichkeit) => {
+    localStorage.setItem(EMPF_KEY, e)
+    setEmpf(e)
+    if (mikro.current) mikro.current.empfindlichkeit = e
+  }
   const sperre = useRef(false)
   const aufgabe: Aufgabe | undefined = aufgaben[index]
   const u = lektion.uebung
@@ -89,19 +105,20 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
       return
     }
     setMikroStatus('startet')
-    const m = new Mikrofon()
+    const m = new Mikrofon((localStorage.getItem(EMPF_KEY) as Empfindlichkeit | null) ?? 'hoch')
     let letzterName: string | null = null
     let letzterPegel = 0
     try {
       await m.starten((e: Ereignis) => {
         if (e.art === 'ton') antwortRef.current(e.midi)
         else {
-          const name = e.analyse.midi !== null ? midiName(e.analyse.midi) : null
-          const pegel = Math.min(1, e.analyse.lautstaerke / 0.08)
-          if (name !== letzterName || Math.abs(pegel - letzterPegel) > 0.05) {
+          const hoerbar = e.analyse.lautstaerke > e.schwelle
+          const name = hoerbar && e.analyse.midi !== null ? midiName(e.analyse.midi) : null
+          const pegel = anzeigePegel(e.analyse.lautstaerke)
+          if (name !== letzterName || Math.abs(pegel - letzterPegel) > 0.03) {
             letzterName = name
             letzterPegel = pegel
-            setHoere({ name, pegel })
+            setHoere({ name, pegel, schwelle: anzeigePegel(e.schwelle) })
           }
         }
       })
@@ -281,11 +298,34 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
       />
 
       {eingabe === 'mikrofon' && (
-        <div className="hoere">
-          <span className={`mikro-punkt${hoere.pegel * 0.08 > MIN_LAUTSTAERKE ? ' aktiv' : ''}`} aria-hidden />
-          <span>Ich höre: <strong>{hoere.name ?? '…'}</strong></span>
-          <div className="pegel"><div style={{ width: `${hoere.pegel * 100}%` }} /></div>
-        </div>
+        <>
+          <div className="hoere">
+            <span className={`mikro-punkt${hoere.pegel > hoere.schwelle ? ' aktiv' : ''}`} aria-hidden />
+            <span>Ich höre: <strong>{hoere.name ?? '…'}</strong></span>
+            <div className="pegel" title="Lautstärke am Mikrofon. Der Strich zeigt, ab wann ein Ton zählt.">
+              <div className={hoere.pegel > hoere.schwelle ? 'laut' : ''} style={{ width: `${hoere.pegel * 100}%` }} />
+              <span className="schwelle" style={{ left: `${hoere.schwelle * 100}%` }} />
+            </div>
+          </div>
+          <div className="empfindlichkeit" role="radiogroup" aria-label="Empfindlichkeit des Mikrofons">
+            <span>Empfindlichkeit:</span>
+            {EMPF_NAMEN.map(([wert, text]) => (
+              <button
+                key={wert}
+                role="radio"
+                aria-checked={empf === wert}
+                className={empf === wert ? 'aktiv' : ''}
+                onClick={() => empfAendern(wert)}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+          <p className="klein">
+            Wird ein Ton nicht erkannt? Stell die Empfindlichkeit höher. Werden Töne erkannt, die du nicht
+            gespielt hast? Stell sie niedriger.
+          </p>
+        </>
       )}
       <button className="link" onClick={() => waehle(eingabe === 'mikrofon' ? 'tasten' : 'mikrofon')}>
         {eingabe === 'mikrofon' ? 'Lieber mit Bildschirm-Tasten üben' : 'Lieber mit meinem Klavier üben'}

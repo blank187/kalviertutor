@@ -2,7 +2,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { analysiere, FENSTER, Stabilisator } from '../src/musik/tonerkennung'
 
 export const RATE = 48000
-export const HOP = Math.round(RATE * 0.033)
+export const HOP = Math.round(RATE * 0.025)
 export const SAMPLE_DIR = process.env.PIANO_SAMPLES ?? '/tmp/samples/wav'
 export const hatSamples = existsSync(SAMPLE_DIR)
 

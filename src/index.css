@@ -117,8 +117,13 @@ h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
 .rueckmeldung .leise { color: var(--leise); margin: auto 0; }
 .hinweis-text { margin-top: 0.3rem; }
 .hoere { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; color: var(--leise); }
-.hoere .pegel { flex: 1; height: 6px; background: var(--rand); border-radius: 999px; overflow: hidden; }
-.hoere .pegel div { height: 100%; background: #22c55e; transition: width 0.08s; }
+.hoere .pegel { position: relative; flex: 1; height: 8px; background: var(--rand); border-radius: 999px; overflow: hidden; }
+.hoere .pegel div { height: 100%; background: #9ca3af; transition: width 0.06s; }
+.hoere .pegel div.laut { background: #22c55e; }
+.hoere .pegel .schwelle { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); }
+.empfindlichkeit { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--leise); flex-wrap: wrap; }
+.empfindlichkeit button { border: 1px solid var(--rand); background: var(--flaeche); color: var(--text); border-radius: 999px; padding: 0.35rem 0.75rem; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.empfindlichkeit button.aktiv { background: var(--text); color: var(--hintergrund); border-color: var(--text); }
 .mikro-punkt { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #d1d5db; }
 .mikro-punkt.aktiv { background: #ef4444; }
 .status-verfuegbar { background: #dcfce7; color: #15803d; }
