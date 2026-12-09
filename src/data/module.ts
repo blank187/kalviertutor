@@ -16,7 +16,7 @@ export const module: Modul[] = [
     id: 'noten',
     titel: 'Noten lesen',
     symbol: '𝄞',
-    kurz: '8 Lektionen von der ersten Taste bis zum Bassschlüssel',
+    kurz: '13 Lektionen: Noten, Vorzeichen und Akkorde',
     beschreibung:
       'Du siehst eine Note, spielst sie auf deinem Klavier, und das Handy hört zu, ob sie richtig war.',
     status: 'verfuegbar',
@@ -31,11 +31,11 @@ export const module: Modul[] = [
     id: 'rhythmus',
     titel: 'Takt und Rhythmus',
     symbol: '♩',
-    kurz: 'Notenwerte, Taktarten und Metronom',
+    kurz: '6 Lektionen: Notenwerte, Pausen, Takte, Metronom',
     beschreibung:
-      'Du lernst ganze, halbe und Viertelnoten, Pausen und Taktarten und übst mit dem Metronom im Takt zu bleiben.',
-    status: 'bald',
-    inhalte: ['Metronom', 'Notenwerte und Pausen', 'Taktarten (4/4, 3/4, 2/4)', 'Rhythmus klatschen'],
+      'Du lernst, wie lange Noten und Pausen dauern, und spielst Rhythmen zum Metronom. Die App sagt dir, ob du im Takt warst.',
+    status: 'verfuegbar',
+    inhalte: ['Puls und Metronom', 'Viertel, halbe und ganze Noten', 'Pausen', 'Achtelnoten', '3/4-Takt', 'Punktierte Noten'],
   },
   {
     id: 'finger',

@@ -93,20 +93,63 @@ export function lageBeschreibung(s: number, schluessel: Schluessel): string {
 }
 
 /** Freundliche Erklärung, wie weit der gespielte Ton vom gesuchten entfernt ist. */
-export function abstandText(gespieltMidi: number, gesuchtStufe: number): string {
-  const ziel = stufeZuMidi(gesuchtStufe)
-  const diff = gespieltMidi - ziel
+export function abstandText(gespieltMidi: number, ziel: number | Ton): string {
+  const zielTon: Ton = typeof ziel === 'number' ? { stufe: ziel, vz: 0 } : ziel
+  const zielMidi = tonMidi(zielTon)
+  const diff = gespieltMidi - zielMidi
   if (diff === 0) return ''
   if (diff % 12 === 0) {
     const n = Math.abs(diff / 12)
     return `Richtiger Ton, aber ${n === 1 ? 'eine Oktave' : `${n} Oktaven`} zu ${diff > 0 ? 'hoch' : 'tief'}.`
   }
+  const richtung = diff < 0 ? 'rechts (höher)' : 'links (tiefer)'
   const gespieltStufe = midiZuStufe(gespieltMidi)
-  if (gespieltStufe === null) {
-    return `Das war eine schwarze Taste. Gesucht ist eine weiße Taste${diff > 0 ? ' etwas tiefer' : ' etwas höher'}.`
+  // Beide Tasten weiß: in weißen Tasten zählen
+  if (gespieltStufe !== null && zielTon.vz === 0) {
+    const n = Math.abs(zielTon.stufe - gespieltStufe)
+    return `Die gesuchte Taste liegt ${n === 1 ? 'eine Taste' : `${n} weiße Tasten`} weiter ${richtung}.`
   }
-  const schritte = gesuchtStufe - gespieltStufe
-  const n = Math.abs(schritte)
-  const weite = n === 1 ? 'eine Taste' : `${n} weiße Tasten`
-  return `Die gesuchte Taste liegt ${weite} weiter ${schritte > 0 ? 'rechts (höher)' : 'links (tiefer)'}.`
+  const n = Math.abs(diff)
+  if (n === 1) return `Die gesuchte Taste ist die direkte Nachbartaste ${diff < 0 ? 'rechts' : 'links'} davon.`
+  const art = zielTon.vz === 0 ? 'eine weiße' : 'eine schwarze'
+  return `Gesucht ist ${art} Taste, ${n} Halbtonschritte weiter ${richtung}.`
 }
+
+// ---------- Töne mit Vorzeichen ----------
+
+/** Ein Ton im Notensystem: Stufe plus Vorzeichen (-1 = B/♭, 0 = keins, 1 = Kreuz/♯) */
+export interface Ton {
+  stufe: number
+  vz: -1 | 0 | 1
+}
+
+/**
+ * Liest deutsche Tonnamen mit Oktave: "C4", "Fis4", "Cis5", "B4" (= H mit ♭),
+ * "Es4", "As4", "Des4", "Ges4".
+ */
+export function ton(name: string): Ton {
+  const m = /^([A-H])(is|es|s)?(-?\d)$/.exec(name)
+  if (!m) throw new Error(`Unbekannter Ton: ${name}`)
+  const [, b, zusatz, okt] = m
+  if (b === 'B') return { stufe: stufe(`H${okt}`), vz: -1 }
+  const vz = zusatz === 'is' ? 1 : zusatz ? -1 : 0
+  return { stufe: stufe(`${b}${okt}`), vz }
+}
+
+export function tonMidi(t: Ton): number {
+  return stufeZuMidi(t.stufe) + t.vz
+}
+
+/** Deutscher Name ohne Oktave: C, Fis, B, Es, As, Des ... */
+export function tonName(t: Ton): string {
+  const b = buchstabe(t.stufe)
+  if (t.vz === 1) return `${b}is`
+  if (t.vz === -1) {
+    if (b === 'H') return 'B'
+    if (b === 'E' || b === 'A') return `${b}s`
+    return `${b}es`
+  }
+  return b
+}
+
+export const VORZEICHEN_ZEICHEN = { 1: '#', [-1]: 'b' } as const

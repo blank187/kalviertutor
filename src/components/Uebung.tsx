@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { aufgabenReihe, type Aufgabe, type Lektion } from '../data/notenLektionen'
 import { Notenzeile } from './Notenzeile'
 import { Klaviatur, type Markierung } from './Klaviatur'
-import { bewerte, ortTipp, type Bewertung } from '../musik/bewertung'
+import { bewerte, bewerteAkkord, ortTipp, type Bewertung } from '../musik/bewertung'
 import { Mikrofon, type Empfindlichkeit, type Ereignis } from '../musik/tonerkennung'
-import { buchstabe, midiName, stufe, stufeZuMidi } from '../musik/noten'
+import { midiName, stufe, stufeZuMidi, tonMidi, tonName } from '../musik/noten'
 import { tonSpielen } from '../musik/klang'
 import { useFortschritt } from '../fortschritt'
 
@@ -43,7 +43,9 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
   const [fehlversuche, setFehlversuche] = useState(0)
   const [richtigBeimErsten, setRichtigBeimErsten] = useState(0)
   const [schwierig, setSchwierig] = useState<Map<string, number>>(new Map())
-  const [bewertung, setBewertung] = useState<(Bewertung & { gespielt: number }) | null>(null)
+  const [bewertung, setBewertung] = useState<(Bewertung & { gespielt: number[] }) | null>(null)
+  // Bildschirm-Tasten bei Akkorden: angetippte Tasten sammeln
+  const [auswahl, setAuswahl] = useState<number[]>([])
   const [fertig, setFertig] = useState(false)
   const { speichern } = useFortschritt()
 
@@ -56,15 +58,20 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
   const sperre = useRef(false)
   const aufgabe: Aufgabe | undefined = aufgaben[index]
   const u = lektion.uebung
+  const istAkkord = u.art === 'akkord'
+  const aufgabenName = (a: Aufgabe) => a.name ?? a.toene.map(tonName).join('-')
 
   const antwort = useCallback(
-    (midi: number) => {
-      if (sperre.current || fertig || !aufgabe) return
-      const b = bewerte(u.art, aufgabe, midi)
-      setBewertung({ ...b, gespielt: midi })
+    (gespielt: number[]) => {
+      if (sperre.current || fertig || !aufgabe || gespielt.length === 0) return
+      const b =
+        u.art === 'akkord'
+          ? bewerteAkkord(aufgabe, gespielt, eingabe === 'tasten' ? 'tasten' : 'mikrofon')
+          : bewerte(u.art, { ton: aufgabe.toene[0], schluessel: aufgabe.schluessel }, gespielt[0])
+      setBewertung({ ...b, gespielt })
       if (b.ergebnis === 'falsch') {
         if (fehlversuche === 0) {
-          const name = buchstabe(aufgabe.stufe)
+          const name = aufgabenName(aufgabe)
           setSchwierig((m) => new Map(m).set(name, (m.get(name) ?? 0) + 1))
         }
         setFehlversuche((f) => f + 1)
@@ -78,6 +85,7 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
         sperre.current = false
         mikro.current?.zuruecksetzen()
         setBewertung(null)
+        setAuswahl([])
         setFehlversuche(0)
         if (index + 1 >= aufgaben.length) {
           const gesamt = richtigBeimErsten + (ersterVersuch ? 1 : 0)
@@ -89,7 +97,7 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
         }
       }, b.ergebnis === 'oktave' ? 2200 : 1300)
     },
-    [aufgabe, aufgaben.length, fehlversuche, fertig, index, lektion.nr, richtigBeimErsten, speichern, u.art],
+    [aufgabe, aufgaben.length, eingabe, fehlversuche, fertig, index, lektion.nr, richtigBeimErsten, speichern, u.art],
   )
 
   // Immer die aktuelle Antwort-Funktion für das Mikrofon verwenden
@@ -110,11 +118,22 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
     let letzterPegel = 0
     try {
       await m.starten((e: Ereignis) => {
-        if (e.art === 'ton') antwortRef.current(e.midi)
-        else {
+        if (e.art === 'ton') antwortRef.current([e.midi])
+        else if (e.art === 'akkord') {
+          setHoere((h) => ({ ...h, name: e.toene.map(midiName).join(' ') }))
+          antwortRef.current(e.toene)
+        } else {
           const hoerbar = e.analyse.lautstaerke > e.schwelle
-          const name = hoerbar && e.analyse.midi !== null ? midiName(e.analyse.midi) : null
           const pegel = anzeigePegel(e.analyse.lautstaerke)
+          if (m.modus === 'akkord') {
+            // Bei Akkorden zeigt "Ich höre" den zuletzt erkannten Akkord
+            if (Math.abs(pegel - letzterPegel) > 0.03) {
+              letzterPegel = pegel
+              setHoere((h) => ({ ...h, pegel, schwelle: anzeigePegel(e.schwelle) }))
+            }
+            return
+          }
+          const name = hoerbar && e.analyse.midi !== null ? midiName(e.analyse.midi) : null
           if (name !== letzterName || Math.abs(pegel - letzterPegel) > 0.03) {
             letzterName = name
             letzterPegel = pegel
@@ -140,6 +159,15 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
 
   useEffect(() => () => mikro.current?.stoppen(), [])
 
+  // Mikrofon auf einzelne Töne oder Akkorde einstellen
+  useEffect(() => {
+    const m = mikro.current
+    if (!m) return
+    m.modus = istAkkord ? 'akkord' : 'ton'
+    m.bereich = [stufeZuMidi(stufe(u.tastenVon)) - 5, stufeZuMidi(stufe(u.tastenBis)) + 5]
+    m.zuruecksetzen()
+  }, [istAkkord, u.tastenVon, u.tastenBis, mikroStatus])
+
   const waehle = (e: Eingabe) => {
     localStorage.setItem(EINGABE_KEY, e)
     setEingabe(e)
@@ -157,6 +185,7 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
     setRichtigBeimErsten(0)
     setSchwierig(new Map())
     setBewertung(null)
+    setAuswahl([])
     setFertig(false)
     mikro.current?.zuruecksetzen()
   }
@@ -210,7 +239,7 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
             : `Für diese Lektion brauchst du mindestens ${Math.ceil(aufgaben.length * BESTANDEN_AB)} richtige beim ersten Versuch. Übung macht den Meister, probier es gleich noch einmal!`}
         </p>
         {ueben.length > 0 && (
-          <p className="tipp">Diese Noten solltest du dir noch einmal anschauen: <strong>{ueben.join(', ')}</strong></p>
+          <p className="tipp">{istAkkord ? 'Diese Klänge' : 'Diese Noten'} solltest du dir noch einmal anschauen: <strong>{ueben.join(', ')}</strong></p>
         )}
         <div className="knoepfe">
           <button className={`knopf${bestanden ? ' zweitrangig' : ''}`} onClick={nochmal}>Nochmal üben</button>
@@ -229,36 +258,58 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
   if (!aufgabe) return null
 
   // ---------- Aufgabe ----------
-  const zielMidi = stufeZuMidi(aufgabe.stufe)
-  const zielName = buchstabe(aufgabe.stufe)
+  const zielMidis = aufgabe.toene.map(tonMidi)
+  const zielName = aufgabenName(aufgabe)
   const zeigeHinweis = fehlversuche >= 2
   const markiert = new Map<number, Markierung>()
+  for (const m of auswahl) markiert.set(m, 'info')
   if (bewertung) {
-    markiert.set(bewertung.gespielt, bewertung.ergebnis === 'falsch' ? 'falsch' : 'richtig')
+    for (const m of bewertung.gespielt) {
+      const passt = bewertung.ergebnis !== 'falsch' || (istAkkord && zielMidis.includes(m))
+      markiert.set(m, passt ? 'richtig' : 'falsch')
+    }
   }
-  if (zeigeHinweis && bewertung?.ergebnis !== 'richtig') markiert.set(zielMidi, 'hinweis')
+  if (zeigeHinweis && bewertung?.ergebnis !== 'richtig') for (const m of zielMidis) if (!markiert.has(m) || markiert.get(m) === 'falsch') markiert.set(m, 'hinweis')
 
   const farbe = bewertung?.ergebnis === 'richtig' || bewertung?.ergebnis === 'oktave' ? 'richtig' : undefined
+  const tippen = (midi: number) => {
+    tonSpielen(midi)
+    if (!istAkkord) return antwort([midi])
+    if (sperre.current) return
+    // Akkord: Tasten sammeln, bis genug Töne angetippt sind
+    const neu = auswahl.includes(midi) ? auswahl.filter((x) => x !== midi) : [...auswahl, midi]
+    if (neu.length >= zielMidis.length) {
+      setAuswahl([])
+      antwort([...neu].sort((x, y) => x - y))
+    } else {
+      setAuswahl(neu)
+      if (neu.length > 0) setBewertung(null)
+    }
+  }
 
   return (
-    <section className="uebung" data-ziel={zielMidi} data-von={stufe(u.tastenVon)} data-art={bewertung?.ergebnis ?? "offen"}>
+    <section className="uebung" data-ziel={zielMidis.join(',')} data-von={stufe(u.tastenVon)} data-art={bewertung?.ergebnis ?? 'offen'}>
       <div className="fortschritt-leiste" aria-label={`Aufgabe ${index + 1} von ${aufgaben.length}`}>
         <div style={{ width: `${(index / aufgaben.length) * 100}%` }} />
       </div>
       <p className="aufgabe-text">
-        {u.art === 'note' ? 'Spiele diese Note:' : 'Finde auf der Klaviatur:'}
+        {u.art === 'note'
+          ? 'Spiele diese Note:'
+          : u.art === 'akkord'
+            ? `Spiele diese ${aufgabe.toene.length} Töne gleichzeitig${aufgabe.name ? ` (${aufgabe.name})` : ''}:`
+            : 'Finde auf der Klaviatur:'}
       </p>
 
-      {u.art === 'note' ? (
+      {u.art === 'name' ? (
+        <div className={`gross-name${farbe ? ' richtig' : ''}`}>{zielName}</div>
+      ) : (
         <Notenzeile
           schluessel={u.anzeige}
           notenIn={aufgabe.schluessel}
-          noten={[{ stufe: aufgabe.stufe, farbe, beschriftung: farbe || zeigeHinweis ? zielName : undefined }]}
-          label="Gesuchte Note"
+          noten={[{ toene: aufgabe.toene, farbe, beschriftung: farbe || zeigeHinweis ? aufgabe.toene.map(tonName).join('-') : undefined }]}
+          label={istAkkord ? 'Gesuchter Akkord' : 'Gesuchte Note'}
           maxHoehe={u.anzeige === 'beide' ? 230 : 160}
         />
-      ) : (
-        <div className={`gross-name${farbe ? ' richtig' : ''}`}>{zielName}</div>
       )}
 
       <div className={`rueckmeldung ${bewertung ? `r-${bewertung.ergebnis}` : ''}`} aria-live="polite">
@@ -268,15 +319,20 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
             {bewertung.text && <span>{bewertung.text}</span>}
             {zeigeHinweis && bewertung.ergebnis === 'falsch' && (
               <span className="hinweis-text">
-                Hinweis: Gesucht ist ein <strong>{zielName}</strong>. Die Taste ist unten orange markiert.
-                {u.art === 'note' ? '' : ` ${ortTipp(zielName)}`}
+                Hinweis: Gesucht {istAkkord ? 'sind' : 'ist ein'} <strong>{aufgabe.toene.map(tonName).join(', ')}</strong>.{' '}
+                {istAkkord ? 'Die Tasten sind' : 'Die Taste ist'} unten orange markiert.
+                {u.art === 'name' ? ` ${ortTipp(zielName)}` : ''}
               </span>
             )}
           </>
+        ) : auswahl.length > 0 ? (
+          <span className="leise">
+            Angetippt: {auswahl.map(midiName).join(', ')} – noch {zielMidis.length - auswahl.length} {zielMidis.length - auswahl.length === 1 ? 'Taste' : 'Tasten'}
+          </span>
         ) : eingabe === 'mikrofon' ? (
-          <span className="leise">Spiel die Taste auf deinem Klavier.</span>
+          <span className="leise">{istAkkord ? 'Schlag alle Tasten gleichzeitig an.' : 'Spiel die Taste auf deinem Klavier.'}</span>
         ) : (
-          <span className="leise">Tippe die richtige Taste an.</span>
+          <span className="leise">{istAkkord ? 'Tippe nacheinander alle Tasten des Klangs an.' : 'Tippe die richtige Taste an.'}</span>
         )}
       </div>
 
@@ -285,14 +341,7 @@ export function Uebung({ lektion, naechste, zurErklaerung }: Props) {
         bis={stufe(u.tastenBis)}
         markiert={markiert}
         beschriften={u.art === 'name' ? 'keine' : 'c'}
-        beiTaste={
-          eingabe === 'tasten'
-            ? (midi) => {
-                tonSpielen(midi)
-                antwort(midi)
-              }
-            : undefined
-        }
+        beiTaste={eingabe === 'tasten' ? tippen : undefined}
         hoehe={eingabe === 'tasten' ? 150 : 100}
         label={eingabe === 'tasten' ? 'Klaviatur zum Antippen' : 'Klaviatur'}
       />

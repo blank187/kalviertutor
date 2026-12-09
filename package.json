@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:audio": "bash scripts/klavier-aufnahmen.sh && vitest run tests/tonerkennung.test.ts"
+    "test:audio": "bash scripts/klavier-aufnahmen.sh && vitest run tests/tonerkennung.test.ts tests/akkorde.test.ts tests/rhythmus.test.ts"
   },
   "dependencies": {
     "pitchy": "^4.1.0",

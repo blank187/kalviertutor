@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Annotation, AnnotationVerticalJustify, Formatter, Renderer, Stave, StaveConnector, StaveNote, Voice } from 'vexflow/bravura'
-import { buchstabe, vexflowKey, type Schluessel } from '../musik/noten'
+import { Accidental, Annotation, AnnotationVerticalJustify, Formatter, Renderer, Stave, StaveConnector, StaveNote, Voice } from 'vexflow/bravura'
+import { tonName, vexflowKey, VORZEICHEN_ZEICHEN, type Schluessel, type Ton } from '../musik/noten'
 
 export interface NotenAnzeige {
-  stufe: number
+  /** ein Ton oder mehrere gleichzeitig (Akkord) */
+  toene: Ton[]
   farbe?: 'richtig' | 'falsch' | 'hinweis'
   beschriftung?: string
 }
@@ -48,7 +49,11 @@ export function Notenzeile({ schluessel, noten, notenIn, beschriften = false, la
     if (!el || !bereit) return
     el.innerHTML = ''
     const beide = schluessel === 'beide'
-    const breite = 110 + Math.max(noten.length, 2) * 36
+    const mitVorzeichen = noten.some((n) => n.toene.some((t) => t.vz !== 0))
+    // Akkorde mit Beschriftung ("C-E-G") brauchen mehr Platz als einzelne Noten
+    const textBreite = Math.max(0, ...noten.map((n) => (beschriften || n.beschriftung ? n.toene.length * 22 : 0)))
+    const proNote = Math.max(mitVorzeichen ? 46 : 36, textBreite + 14)
+    const breite = 110 + Math.max(noten.length, 2) * proNote
     const hoehe = beide ? 240 : 150
     const renderer = new Renderer(el, Renderer.Backends.SVG)
     renderer.resize(breite, hoehe)
@@ -65,9 +70,13 @@ export function Notenzeile({ schluessel, noten, notenIn, beschriften = false, la
       stave.setContext(ctx).draw()
       if (!mitNoten || noten.length === 0) return
       const vfNoten = noten.map((n) => {
-        const note = new StaveNote({ keys: [vexflowKey(n.stufe)], duration: 'w', clef: clef === 'violin' ? 'treble' : 'bass', alignCenter: noten.length === 1 })
+        const sortiert = [...n.toene].sort((a, b) => a.stufe - b.stufe)
+        const note = new StaveNote({ keys: sortiert.map((t) => vexflowKey(t.stufe)), duration: 'w', clef: clef === 'violin' ? 'treble' : 'bass', alignCenter: noten.length === 1 })
+        sortiert.forEach((t, i) => {
+          if (t.vz !== 0) note.addModifier(new Accidental(VORZEICHEN_ZEICHEN[t.vz]), i)
+        })
         if (n.farbe) note.setStyle({ fillStyle: FARBEN[n.farbe], strokeStyle: FARBEN[n.farbe] })
-        const text = n.beschriftung ?? (beschriften ? buchstabe(n.stufe) : undefined)
+        const text = n.beschriftung ?? (beschriften ? sortiert.map(tonName).join('-') : undefined)
         if (text) {
           const a = new Annotation(text).setVerticalJustification(AnnotationVerticalJustify.BOTTOM)
           a.setFont('Academico', 15, 'bold')

@@ -7,6 +7,7 @@
 
 import { PitchDetector } from 'pitchy'
 import { frequenzZuMidi } from './noten'
+import { AKKORD_FENSTER, AkkordSammler, analysiereAkkord } from './akkorde'
 
 export const FENSTER = 4096
 
@@ -178,6 +179,7 @@ export class Stabilisator {
 
 export type Ereignis =
   | { art: 'ton'; midi: number }
+  | { art: 'akkord'; toene: number[] }
   | { art: 'messung'; analyse: Analyse; schwelle: number }
 
 /** Verbindet Mikrofon, Analyse und Stabilisator. */
@@ -186,13 +188,20 @@ export class Mikrofon {
   private stream: MediaStream | null = null
   private timer: number | null = null
   private stabil: Stabilisator
+  private sammler = new AkkordSammler()
+  /** 'ton': einzelne Töne melden; 'akkord': mehrere gleichzeitige Töne melden */
+  modus: 'ton' | 'akkord' = 'ton'
+  /** Tonbereich für die Akkorderkennung (Midi) */
+  bereich: [number, number] = [40, 84]
 
   constructor(empfindlichkeit: Empfindlichkeit = 'hoch') {
     this.stabil = new Stabilisator(empfindlichkeit)
+    this.empfindlichkeit = empfindlichkeit
   }
 
   set empfindlichkeit(e: Empfindlichkeit) {
     this.stabil.empfindlichkeit = e
+    this.sammler.faktor = FAKTOR[e]
   }
 
   async starten(beiEreignis: (e: Ereignis) => void) {
@@ -209,17 +218,24 @@ export class Mikrofon {
     await this.ctx.resume()
     const quelle = this.ctx.createMediaStreamSource(this.stream)
     const analyser = this.ctx.createAnalyser()
-    analyser.fftSize = FENSTER
+    analyser.fftSize = AKKORD_FENSTER
     quelle.connect(analyser)
     const puffer = new Float32Array(analyser.fftSize)
+    const kurz = puffer.subarray(AKKORD_FENSTER - FENSTER)
     const rate = this.ctx.sampleRate
 
     const schritt = () => {
       analyser.getFloatTimeDomainData(puffer)
-      const analyse = analysiere(puffer, rate)
-      beiEreignis({ art: 'messung', analyse, schwelle: this.stabil.schwelle })
-      const ton = this.stabil.verarbeite(analyse)
-      if (ton !== null) beiEreignis({ art: 'ton', midi: ton })
+      const analyse = analysiere(kurz, rate)
+      beiEreignis({ art: 'messung', analyse, schwelle: this.modus === 'ton' ? this.stabil.schwelle : this.sammler.schwelle })
+      if (this.modus === 'ton') {
+        const ton = this.stabil.verarbeite(analyse)
+        if (ton !== null) beiEreignis({ art: 'ton', midi: ton })
+      } else {
+        const [minMidi, maxMidi] = this.bereich
+        const akkord = this.sammler.verarbeite(analyse.lautstaerke, () => analysiereAkkord(puffer, rate, { minMidi, maxMidi }).toene)
+        if (akkord) beiEreignis({ art: 'akkord', toene: akkord })
+      }
     }
     // ca. 40 Messungen pro Sekunde
     this.timer = window.setInterval(schritt, 25)
@@ -228,6 +244,7 @@ export class Mikrofon {
   /** Nach jeder Antwort aufrufen, damit der Nachklang nicht doppelt zählt */
   zuruecksetzen() {
     this.stabil.zuruecksetzen()
+    this.sammler.zuruecksetzen()
   }
 
   stoppen() {

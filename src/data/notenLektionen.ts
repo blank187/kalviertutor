@@ -1,12 +1,15 @@
 // Lektionen des Moduls "Noten lesen".
 // Jede Lektion besteht aus kurzen Erklärungsseiten und einer Übung.
-import { stufe, type Schluessel } from '../musik/noten'
+import { ton, type Schluessel, type Ton } from '../musik/noten'
 
 export interface Bild {
   schluessel: Schluessel | 'beide'
-  noten: string[] // z. B. ['C4', 'D4']
+  /** z. B. ['C4', 'Fis4'] oder für Akkorde ['C4+E4+G4'] */
+  noten: string[]
   notenIn?: Schluessel
   beschriften?: boolean
+  /** Knopf zum Anhören: Töne nacheinander oder (bei Akkorden) zusammen */
+  anhoeren?: boolean
 }
 
 export interface TastenBild {
@@ -25,13 +28,17 @@ export interface Erklaerung {
 }
 
 export interface Aufgabe {
-  stufe: number
+  toene: Ton[] // ein Ton oder mehrere gleichzeitig (Akkord)
   schluessel: Schluessel
+  name?: string // z. B. "C-Dur"
 }
 
 export interface Uebung {
-  /** 'note': Note im Notensystem lesen; 'name': Notennamen auf der Klaviatur finden */
-  art: 'note' | 'name'
+  /**
+   * 'note': Note im Notensystem lesen; 'name': Notennamen auf der Klaviatur finden;
+   * 'akkord': mehrere Töne gleichzeitig spielen (Einträge wie "C-Dur=C4+E4+G4" oder "C4+E4")
+   */
+  art: 'note' | 'name' | 'akkord'
   noten: { schluessel: Schluessel; noten: string[] }[]
   anzeige: Schluessel | 'beide'
   tastenVon: string
@@ -347,14 +354,215 @@ export const lektionen: Lektion[] = [
       anzahl: 20,
     },
   },
+  {
+    nr: 9,
+    titel: 'Vorzeichen: Kreuz und B',
+    ziel: 'Du spielst auch die schwarzen Tasten nach Noten.',
+    erklaerungen: [
+      {
+        titel: 'Halbtonschritte',
+        text: [
+          'Von einer Taste zur direkten Nachbartaste, egal ob weiß oder schwarz, ist es ein Halbtonschritt.',
+          'Die schwarzen Tasten haben keine eigenen Plätze im Notensystem. Man schreibt sie mit einem Vorzeichen vor einer Note.',
+        ],
+        tasten: { von: 'C4', bis: 'H4', markiert: ['F4', 'Fis4'], beschriften: 'alle' },
+      },
+      {
+        titel: 'Das Kreuz ♯',
+        text: [
+          'Ein Kreuz vor einer Note macht sie einen Halbton höher: Du spielst die Taste direkt rechts daneben.',
+          'Aus dem Namen wird „-is“: aus F wird Fis, aus C wird Cis, aus G wird Gis.',
+        ],
+        bild: { schluessel: 'violin', noten: ['F4', 'Fis4', 'C4', 'Cis4'], beschriften: true, anhoeren: true },
+        tasten: { von: 'C4', bis: 'H4', markiert: ['Fis4', 'Cis4'], beschriften: 'alle' },
+      },
+      {
+        titel: 'Das B ♭',
+        text: [
+          'Ein B vor einer Note macht sie einen Halbton tiefer: Du spielst die Taste direkt links daneben.',
+          'Aus dem Namen wird „-es“: aus E wird Es, aus A wird As, aus D wird Des. Eine Ausnahme: aus H wird einfach B.',
+        ],
+        bild: { schluessel: 'violin', noten: ['E4', 'Es4', 'H4', 'B4'], beschriften: true, anhoeren: true },
+        tasten: { von: 'C4', bis: 'H4', markiert: ['Es4', 'B4'], beschriften: 'alle' },
+      },
+      {
+        titel: 'Wie lange gilt ein Vorzeichen?',
+        text: [
+          'Ein Vorzeichen vor einer Note gilt bis zum Ende des Takts für alle gleichen Noten.',
+          'Das Auflösungszeichen ♮ hebt es wieder auf. Dann spielst du wieder die weiße Taste.',
+        ],
+        tipp: 'Fis und Ges sind dieselbe schwarze Taste. Welcher Name passt, hängt vom Musikstück ab. Für dich zählt: Kreuz heißt rechts daneben, B heißt links daneben.',
+      },
+    ],
+    uebung: {
+      art: 'note',
+      noten: [{ schluessel: 'violin', noten: ['Cis4', 'Dis4', 'Fis4', 'Gis4', 'B4', 'Es4', 'As4', 'Des4', 'F4', 'C4', 'H4', 'E4'] }],
+      anzeige: 'violin',
+      tastenVon: 'C4',
+      tastenBis: 'C5',
+      anzahl: 12,
+    },
+  },
+  {
+    nr: 10,
+    titel: 'Zwei Töne gleichzeitig',
+    ziel: 'Du liest und spielst Zweiklänge.',
+    erklaerungen: [
+      {
+        titel: 'Übereinander heißt gleichzeitig',
+        text: [
+          'Stehen zwei Noten genau übereinander, spielst du sie gleichzeitig. Man nennt das einen Zweiklang.',
+          'Lies sie von unten nach oben: Die untere Note spielt der tiefere Finger.',
+        ],
+        bild: { schluessel: 'violin', noten: ['C4+E4', 'C4+G4'], beschriften: true, anhoeren: true },
+      },
+      {
+        titel: 'Die Terz',
+        text: [
+          'Liegen beide Noten auf zwei Linien direkt übereinander (oder in zwei Zwischenräumen), ist der Abstand eine Terz.',
+          'Auf der Klaviatur lässt du genau eine weiße Taste aus, zum Beispiel C und E. Spiel sie mit Finger 1 und 3.',
+        ],
+        bild: { schluessel: 'violin', noten: ['C4+E4', 'D4+F4', 'E4+G4'], beschriften: true, anhoeren: true },
+        tasten: { von: 'C4', bis: 'H4', markiert: ['C4', 'E4'], beschriften: 'alle' },
+      },
+      {
+        titel: 'Die Quinte',
+        text: [
+          'Bei einer Quinte liegt eine Linie bzw. ein Zwischenraum mehr dazwischen. Du lässt drei weiße Tasten aus, zum Beispiel C und G.',
+          'Spiel sie mit Daumen und kleinem Finger (1 und 5).',
+        ],
+        bild: { schluessel: 'violin', noten: ['C4+G4', 'D4+A4', 'F4+C5'], beschriften: true, anhoeren: true },
+        tasten: { von: 'C4', bis: 'H4', markiert: ['C4', 'G4'], beschriften: 'alle' },
+        tipp: 'Schlag beide Tasten genau gleichzeitig an. Die App hört dann beide Töne zusammen.',
+      },
+    ],
+    uebung: {
+      art: 'akkord',
+      noten: [{ schluessel: 'violin', noten: ['C4+E4', 'D4+F4', 'E4+G4', 'F4+A4', 'G4+H4', 'C4+G4', 'D4+A4', 'E4+H4', 'F4+C5'] }],
+      anzeige: 'violin',
+      tastenVon: 'C4',
+      tastenBis: 'C5',
+      anzahl: 10,
+    },
+  },
+  {
+    nr: 11,
+    titel: 'Dur-Akkorde',
+    ziel: 'Du spielst C-Dur, F-Dur und G-Dur.',
+    erklaerungen: [
+      {
+        titel: 'Der Dreiklang',
+        text: [
+          'Ein Akkord aus drei Tönen, die jeweils eine Terz auseinander liegen, heißt Dreiklang.',
+          'Im Notensystem sieht er aus wie ein kleiner Schneemann: drei Noten direkt übereinander, alle auf Linien oder alle in Zwischenräumen.',
+        ],
+        bild: { schluessel: 'violin', noten: ['C4+E4+G4'], beschriften: true, anhoeren: true },
+        tasten: { von: 'C4', bis: 'H4', markiert: ['C4', 'E4', 'G4'], beschriften: 'alle' },
+        tipp: 'Greif den Akkord mit Finger 1, 3 und 5 der rechten Hand: Daumen, Mittelfinger, kleiner Finger.',
+      },
+      {
+        titel: 'C-Dur, F-Dur und G-Dur',
+        text: [
+          'Der unterste Ton gibt dem Akkord seinen Namen: C-E-G ist C-Dur, F-A-C ist F-Dur und G-H-D ist G-Dur.',
+          'Diese drei Akkorde reichen schon, um hunderte Lieder zu begleiten.',
+        ],
+        bild: { schluessel: 'violin', noten: ['C4+E4+G4', 'F4+A4+C5', 'G4+H4+D5'], beschriften: true, anhoeren: true },
+      },
+      {
+        titel: 'Die Hand wandert',
+        text: [
+          'Die Form der Hand bleibt bei allen drei Akkorden gleich. Du verschiebst sie nur: von C nach F sind es drei weiße Tasten nach rechts, von F nach G eine.',
+        ],
+        tasten: { von: 'C4', bis: 'D5', markiert: ['F4', 'A4', 'C5'], beschriften: 'alle' },
+      },
+    ],
+    uebung: {
+      art: 'akkord',
+      noten: [{ schluessel: 'violin', noten: ['C-Dur=C4+E4+G4', 'F-Dur=F4+A4+C5', 'G-Dur=G4+H4+D5'] }],
+      anzeige: 'violin',
+      tastenVon: 'C4',
+      tastenBis: 'G5',
+      anzahl: 9,
+    },
+  },
+  {
+    nr: 12,
+    titel: 'Moll-Akkorde',
+    ziel: 'Du unterscheidest Dur und Moll und spielst a-Moll, d-Moll und e-Moll.',
+    erklaerungen: [
+      {
+        titel: 'Fröhlich und traurig',
+        text: [
+          'Dur-Akkorde klingen hell und fröhlich, Moll-Akkorde eher weich und traurig. Hör dir den Unterschied an.',
+          'Der einzige Unterschied: Bei Moll liegt der mittlere Ton einen Halbton tiefer. Aus C-E-G (C-Dur) wird C-Es-G (c-Moll).',
+        ],
+        bild: { schluessel: 'violin', noten: ['C4+E4+G4', 'C4+Es4+G4'], beschriften: true, anhoeren: true },
+      },
+      {
+        titel: 'Moll nur auf weißen Tasten',
+        text: [
+          'Drei Moll-Akkorde kommen ganz ohne schwarze Tasten aus: a-Moll (A-C-E), d-Moll (D-F-A) und e-Moll (E-G-H).',
+          'Moll-Akkorde schreibt man mit kleinem Anfangsbuchstaben: a-Moll, Dur-Akkorde mit großem: A-Dur.',
+        ],
+        bild: { schluessel: 'violin', noten: ['A4+C5+E5', 'D4+F4+A4', 'E4+G4+H4'], beschriften: true, anhoeren: true },
+        tasten: { von: 'C4', bis: 'E5', markiert: ['A4', 'C5', 'E5'], beschriften: 'alle' },
+      },
+    ],
+    uebung: {
+      art: 'akkord',
+      noten: [
+        {
+          schluessel: 'violin',
+          noten: ['a-Moll=A4+C5+E5', 'd-Moll=D4+F4+A4', 'e-Moll=E4+G4+H4', 'C-Dur=C4+E4+G4', 'F-Dur=F4+A4+C5', 'G-Dur=G4+H4+D5'],
+        },
+      ],
+      anzeige: 'violin',
+      tastenVon: 'C4',
+      tastenBis: 'G5',
+      anzahl: 12,
+    },
+  },
+  {
+    nr: 13,
+    titel: 'Akkorde für die linke Hand',
+    ziel: 'Du liest Akkorde im Bassschlüssel.',
+    erklaerungen: [
+      {
+        titel: 'Begleitung mit links',
+        text: [
+          'In vielen Klavierstücken spielt die rechte Hand die Melodie und die linke Hand begleitet mit Akkorden.',
+          'Die Schneemann-Form ist im Bassschlüssel genau gleich, nur die Namen der Linien sind andere.',
+        ],
+        bild: { schluessel: 'bass', noten: ['C3+E3+G3', 'F3+A3+C4', 'G2+H2+D3'], beschriften: true, anhoeren: true },
+        tasten: { von: 'G2', bis: 'C4', markiert: ['C3', 'E3', 'G3'], beschriften: 'alle' },
+        tipp: 'Mit der linken Hand greifst du Dreiklänge mit Finger 5, 3 und 1: kleiner Finger unten, Daumen oben.',
+      },
+    ],
+    uebung: {
+      art: 'akkord',
+      noten: [{ schluessel: 'bass', noten: ['C-Dur=C3+E3+G3', 'F-Dur=F3+A3+C4', 'G-Dur=G2+H2+D3', 'a-Moll=A2+C3+E3', 'd-Moll=D3+F3+A3'] }],
+      anzeige: 'bass',
+      tastenVon: 'G2',
+      tastenBis: 'C4',
+      anzahl: 10,
+    },
+  },
 ]
+
+/** Liest "C4", "C4+E4+G4" oder "C-Dur=C4+E4+G4" */
+export function leseKlang(eintrag: string): { toene: Ton[]; name?: string } {
+  const [name, toene] = eintrag.includes('=') ? eintrag.split('=') : [undefined, eintrag]
+  return { toene: toene.split('+').map(ton), name }
+}
+
+const schluesselVon = (a: Aufgabe) => `${a.schluessel}:${a.toene.map((t) => `${t.stufe}/${t.vz}`).join('+')}`
 
 /** Alle möglichen Aufgaben einer Übung */
 export function aufgabenPool(u: Uebung): Aufgabe[] {
-  return u.noten.flatMap((g) => g.noten.map((n) => ({ stufe: stufe(n), schluessel: g.schluessel })))
+  return u.noten.flatMap((g) => g.noten.map((n) => ({ ...leseKlang(n), schluessel: g.schluessel })))
 }
 
-/** Zufällige Aufgabenreihe ohne direkte Wiederholung, jede Note kommt möglichst gleich oft dran */
+/** Zufällige Aufgabenreihe ohne direkte Wiederholung, jede Aufgabe kommt möglichst gleich oft dran */
 export function aufgabenReihe(u: Uebung, zufall = Math.random): Aufgabe[] {
   const pool = aufgabenPool(u)
   const reihe: Aufgabe[] = []
@@ -362,7 +570,8 @@ export function aufgabenReihe(u: Uebung, zufall = Math.random): Aufgabe[] {
   while (reihe.length < u.anzahl) {
     if (beutel.length === 0) beutel = [...pool]
     const letzte = reihe[reihe.length - 1]
-    const moeglich = beutel.filter((a) => !letzte || a.stufe !== letzte.stufe || pool.length === 1)
+    const gleich = (a: Aufgabe) => letzte && a.toene.map((t) => t.stufe + t.vz / 10).join() === letzte.toene.map((t) => t.stufe + t.vz / 10).join()
+    const moeglich = beutel.filter((a) => !gleich(a) || pool.length === 1)
     const auswahl = moeglich.length ? moeglich : beutel
     const a = auswahl[Math.floor(zufall() * auswahl.length)]
     beutel.splice(beutel.indexOf(a), 1)
@@ -370,3 +579,5 @@ export function aufgabenReihe(u: Uebung, zufall = Math.random): Aufgabe[] {
   }
   return reihe
 }
+
+export { schluesselVon }

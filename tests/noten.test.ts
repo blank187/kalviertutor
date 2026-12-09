@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { abstandText, frequenzZuMidi, lageBeschreibung, midiZuStufe, stufe, stufeZuMidi } from '../src/musik/noten'
-import { bewerte } from '../src/musik/bewertung'
-import { aufgabenPool, aufgabenReihe, lektionen } from '../src/data/notenLektionen'
+import { abstandText, frequenzZuMidi, lageBeschreibung, midiZuStufe, stufe, stufeZuMidi, ton, tonMidi, tonName } from '../src/musik/noten'
+import { bewerte, bewerteAkkord } from '../src/musik/bewertung'
+import { aufgabenPool, aufgabenReihe, leseKlang, lektionen } from '../src/data/notenLektionen'
 
 describe('Notengrundlagen', () => {
   it('rechnet Stufen und Midi richtig um', () => {
@@ -50,12 +50,13 @@ describe('Notengrundlagen', () => {
     expect(abstandText(62, stufe('C4'))).toBe('Die gesuchte Taste liegt eine Taste weiter links (tiefer).')
     expect(abstandText(64, stufe('G4'))).toBe('Die gesuchte Taste liegt 2 weiße Tasten weiter rechts (höher).')
     expect(abstandText(72, stufe('C4'))).toBe('Richtiger Ton, aber eine Oktave zu hoch.')
-    expect(abstandText(61, stufe('C4'))).toContain('schwarze Taste')
+    expect(abstandText(61, stufe('C4'))).toBe('Die gesuchte Taste ist die direkte Nachbartaste links davon.')
+    expect(abstandText(64, ton('Fis4'))).toBe('Gesucht ist eine schwarze Taste, 2 Halbtonschritte weiter rechts (höher).')
   })
 })
 
 describe('Bewertung', () => {
-  const e4 = { stufe: stufe('E4'), schluessel: 'violin' as const }
+  const e4 = { ton: ton('E4'), schluessel: 'violin' as const }
   it('richtig', () => expect(bewerte('note', e4, 64).ergebnis).toBe('richtig'))
   it('falsche Oktave zählt mit Hinweis', () => {
     const b = bewerte('note', e4, 76)
@@ -69,11 +70,15 @@ describe('Bewertung', () => {
 describe('Lektionen', () => {
   it('jede Übung lässt sich mit der Klaviatur der Übung spielen', () => {
     for (const l of lektionen) {
-      const von = stufe(l.uebung.tastenVon)
-      const bis = stufe(l.uebung.tastenBis)
+      const von = stufeZuMidi(stufe(l.uebung.tastenVon))
+      const bis = stufeZuMidi(stufe(l.uebung.tastenBis))
       for (const a of aufgabenPool(l.uebung)) {
-        expect(a.stufe, `Lektion ${l.nr}`).toBeGreaterThanOrEqual(von)
-        expect(a.stufe, `Lektion ${l.nr}`).toBeLessThanOrEqual(bis)
+        for (const t of a.toene) {
+          expect(tonMidi(t), `Lektion ${l.nr}`).toBeGreaterThanOrEqual(von)
+          expect(tonMidi(t), `Lektion ${l.nr}`).toBeLessThanOrEqual(bis)
+        }
+        if (l.uebung.art === 'akkord') expect(a.toene.length, `Lektion ${l.nr}`).toBeGreaterThan(1)
+        else expect(a.toene.length, `Lektion ${l.nr}`).toBe(1)
       }
     }
   })
@@ -82,13 +87,56 @@ describe('Lektionen', () => {
       for (let i = 0; i < 50; i++) {
         const r = aufgabenReihe(l.uebung)
         expect(r).toHaveLength(l.uebung.anzahl)
-        for (let k = 1; k < r.length; k++) expect(r[k].stufe === r[k - 1].stufe && r[k].schluessel === r[k - 1].schluessel).toBe(false)
+        const key = (a: (typeof r)[number]) => `${a.schluessel}:${a.toene.map((t) => `${t.stufe}/${t.vz}`).join("+")}`
+        for (let k = 1; k < r.length; k++) expect(key(r[k]) === key(r[k - 1]) && aufgabenPool(l.uebung).length > 1).toBe(false)
         const pool = aufgabenPool(l.uebung)
-        if (l.uebung.anzahl >= pool.length) expect(new Set(r.map((a) => `${a.schluessel}${a.stufe}`)).size).toBe(pool.length)
+        if (l.uebung.anzahl >= pool.length) expect(new Set(r.map(key)).size).toBe(pool.length)
       }
     }
   })
   it('alle Noten in Lektionen sind gültig', () => {
-    for (const l of lektionen) for (const e of l.erklaerungen) for (const n of e.bild?.noten ?? []) expect(() => stufe(n)).not.toThrow()
+    for (const l of lektionen) {
+      for (const e of l.erklaerungen) {
+        for (const n of e.bild?.noten ?? []) expect(() => leseKlang(n)).not.toThrow()
+        for (const n of e.tasten?.markiert ?? []) expect(() => ton(n)).not.toThrow()
+      }
+    }
+  })
+})
+
+describe('Vorzeichen', () => {
+  it('liest deutsche Tonnamen', () => {
+    expect(tonMidi(ton('Fis4'))).toBe(66)
+    expect(tonMidi(ton('Cis5'))).toBe(73)
+    expect(tonMidi(ton('B4'))).toBe(70)
+    expect(tonMidi(ton('Es4'))).toBe(63)
+    expect(tonMidi(ton('As4'))).toBe(68)
+    expect(tonMidi(ton('Des4'))).toBe(61)
+    expect(tonMidi(ton('H4'))).toBe(71)
+    expect(['Fis4', 'B4', 'Es4', 'As4', 'Des4', 'Gis4', 'C4'].map((n) => tonName(ton(n)))).toEqual(['Fis', 'B', 'Es', 'As', 'Des', 'Gis', 'C'])
+  })
+  it('bewertet Töne mit Vorzeichen', () => {
+    const fis = { ton: ton('Fis4'), schluessel: 'violin' as const }
+    expect(bewerte('note', fis, 66).ergebnis).toBe('richtig')
+    expect(bewerte('note', fis, 66).text).toBe('Das Fis steht im 1. Zwischenraum von unten, wie das F. Das Kreuz davor heißt: die Taste rechts daneben.')
+    const f = bewerte('note', fis, 65)
+    expect(f.ergebnis).toBe('falsch')
+    expect(f.text).toContain('Nachbartaste rechts')
+    expect(bewerte('note', { ton: ton('B4'), schluessel: 'violin' }, 71).text).toContain('Nachbartaste links')
+  })
+})
+
+describe('Akkord-Bewertung', () => {
+  const c = leseKlang('C-Dur=C4+E4+G4')
+  it('richtig', () => {
+    const b = bewerteAkkord(c, [60, 64, 67])
+    expect(b.ergebnis).toBe('richtig')
+    expect(b.titel).toBe('Richtig, das ist C-Dur (C, E, G)!')
+  })
+  it('nennt fehlende und falsche Töne', () => {
+    const b = bewerteAkkord(c, [60, 65, 67])
+    expect(b.ergebnis).toBe('falsch')
+    expect(b.text).toContain('Es fehlt: E.')
+    expect(b.text).toContain('Nicht dazu gehört: F.')
   })
 })

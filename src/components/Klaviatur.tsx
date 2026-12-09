@@ -44,6 +44,7 @@ export function Klaviatur({ von, bis, markiert, beschriften = 'alle', beiTaste, 
             type="button"
             tabIndex={beiTaste ? 0 : -1}
             className={`taste weiss${m ? ` m-${m}` : ''}${s === 28 ? ' mittel-c' : ''}`}
+            data-midi={midi}
             style={{ width: `${breite}%` }}
             onPointerDown={klick?.(midi)}
             aria-label={name}
@@ -63,6 +64,7 @@ export function Klaviatur({ von, bis, markiert, beschriften = 'alle', beiTaste, 
             type="button"
             tabIndex={-1}
             className={`taste schwarz${m ? ` m-${m}` : ''}`}
+            data-midi={midi}
             style={{ left: `${(i + 1) * breite - breite * 0.3}%`, width: `${breite * 0.6}%` }}
             onPointerDown={klick?.(midi)}
             aria-label={`schwarze Taste nach ${buchstabe(s)}`}

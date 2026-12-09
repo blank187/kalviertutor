@@ -31,7 +31,11 @@ npm run test:audio  # lädt echte Klavieraufnahmen (braucht ffmpeg) und testet d
 
 - `src/data/module.ts` – Liste aller Lernmodule
 - `src/data/notenLektionen.ts` – Inhalte der Lektionen „Noten lesen“ (Texte, Bilder, Übungen)
+- `src/data/rhythmusLektionen.ts` – Inhalte der Lektionen „Takt und Rhythmus“ (Muster wie `q q h | w`)
 - `src/musik/tonerkennung.ts` – erkennt gespielte Töne über das Mikrofon
+- `src/musik/akkorde.ts` – erkennt mehrere gleichzeitig gespielte Töne (Akkorde, Intervalle)
+- `src/musik/rhythmus.ts` – Rhythmus-Muster, Auswertung und Anschlagserkennung (ignoriert den Metronom-Klick)
+- `src/musik/metronom.ts` – spielt Rhythmen mit Vorzählen und Metronom ab
 - `src/musik/noten.ts` – Notennamen, Tonhöhen, Lage im Notensystem
 - `src/components/Uebung.tsx` – Ablauf einer Übung mit Rückmeldung und Ergebnis
 - `src/pages/` – die einzelnen Seiten

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { lektionen, type Lektion } from '../data/notenLektionen'
+import { leseKlang, lektionen, type Lektion } from '../data/notenLektionen'
 import { Notenzeile } from '../components/Notenzeile'
-import { Klaviatur, markiere } from '../components/Klaviatur'
+import { Klaviatur } from '../components/Klaviatur'
 import { Uebung } from '../components/Uebung'
-import { stufe } from '../musik/noten'
+import { stufe, ton, tonMidi } from '../musik/noten'
+import { tonSpielen } from '../musik/klang'
 
 export function LektionSeite({ lektion }: { lektion: Lektion }) {
   const [seite, setSeite] = useState(0)
@@ -38,16 +39,29 @@ export function LektionSeite({ lektion }: { lektion: Lektion }) {
               <Notenzeile
                 schluessel={e.bild.schluessel}
                 notenIn={e.bild.notenIn}
-                noten={e.bild.noten.map((n) => ({ stufe: stufe(n) }))}
+                noten={e.bild.noten.map((n) => ({ toene: leseKlang(n).toene }))}
                 beschriften={e.bild.beschriften}
                 label={`Noten: ${e.bild.noten.join(', ')}`}
               />
+            )}
+            {e.bild?.anhoeren && (
+              <button
+                className="knopf zweitrangig anhoeren"
+                onClick={() => {
+                  // Jede Note bzw. jeden Akkord nacheinander abspielen
+                  e.bild!.noten.forEach((n, i) => {
+                    window.setTimeout(() => leseKlang(n).toene.forEach((t) => tonSpielen(tonMidi(t), 1.1)), i * 900)
+                  })
+                }}
+              >
+                🔊 Anhören
+              </button>
             )}
             {e.tasten && (
               <Klaviatur
                 von={stufe(e.tasten.von)}
                 bis={stufe(e.tasten.bis)}
-                markiert={markiere((e.tasten.markiert ?? []).map(stufe), 'info')}
+                markiert={new Map((e.tasten.markiert ?? []).map((n) => [tonMidi(ton(n)), 'info' as const]))}
                 beschriften={e.tasten.beschriften}
               />
             )}

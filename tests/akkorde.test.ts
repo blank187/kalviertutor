@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { dateiname, hatSamples, lade, mitRauschen, RATE, stille, verbinde } from './hilfen'
 import { AkkordSammler, analysiereAkkord, AKKORD_FENSTER, vergleicheAkkord } from '../src/musik/akkorde'
+import { aufgabenPool, lektionen } from '../src/data/notenLektionen'
+import { tonMidi } from '../src/musik/noten'
 
 const HOP = Math.round(RATE * 0.025)
 
@@ -30,8 +32,12 @@ function erkenneAkkorde(audio: Float32Array) {
   return out
 }
 
-// Akkorde, wie sie in den Lektionen vorkommen
+// Alle Klänge aus den Akkord-Übungen der Lektionen, plus ein paar zusätzliche
+const AUS_LEKTIONEN: [string, number[]][] = lektionen
+  .filter((l) => l.uebung.art === 'akkord')
+  .flatMap((l) => aufgabenPool(l.uebung).map((a) => [`L${l.nr} ${a.name ?? ''}`, a.toene.map(tonMidi).sort((x, y) => x - y)] as [string, number[]]))
 const LEKTIONS_AKKORDE: [string, number[]][] = [
+  ...AUS_LEKTIONEN,
   ['C-Dur', [60, 64, 67]], ['F-Dur', [65, 69, 72]], ['G-Dur', [67, 71, 74]], ['G-Dur (Umkehrung)', [62, 67, 71]],
   ['a-Moll', [69, 72, 76]], ['d-Moll', [62, 65, 69]], ['e-Moll', [64, 67, 71]], ['C-Dur tief', [48, 52, 55]],
   ['F-Dur tief', [53, 57, 60]], ['G-Dur tief', [43, 47, 50]], ['Terz C-E', [60, 64]], ['Quinte C-G', [60, 67]],
